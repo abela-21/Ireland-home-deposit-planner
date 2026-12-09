@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A free, plain-English planner for first-time buyers in Ireland: work out your deposit, Help to Buy, the First Home Scheme and your mortgage — no account, nothing leaves your device.">
+<title>Ireland Home Deposit Planner</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>Ireland Home Deposit Planner</h1>
+    <p>Work out your deposit, your government help and your mortgage — in plain English, for Ireland only.</p>
+    <p class="checked">Figures checked 9 December 2026. No account. Nothing you type leaves your device.</p>
+  </div>
+</header>
+
+<nav class="stepnav" aria-label="Planner steps">
+  <div class="stepnav-inner" id="stepnav">
+    <button type="button" data-step="1" aria-current="true">1 · Start here</button>
+    <button type="button" data-step="2">2 · Save the deposit</button>
+    <button type="button" data-step="3">3 · Track progress</button>
+    <button type="button" data-step="4">4 · The mortgage</button>
+    <button type="button" data-step="5">5 · Government help</button>
+    <button type="button" data-step="6">6 · Find &amp; buy</button>
+    <button type="button" data-step="7">7 · Sources</button>
+  </div>
+  <div class="detail-toggle-row">
+    <button type="button" class="detail-toggle" id="detailToggle" aria-pressed="false">I'm ready for the detail: off</button>
+  </div>
+</nav>
+
+<main id="main">
+<!-- ================= STEP 1 ================= -->
+<section class="step active" id="step-1" aria-labelledby="h-step1">
+  <h2 id="h-step1">Start here</h2>
+  <div class="hero">
+    <p class="hero-label">Your cash deposit is</p>
+    <p class="hero-number" id="heroCashDeposit">—</p>
+    <p class="hero-sub" id="heroCashSub">Answer the 60-second check below and this number fills in.</p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p>Buying a home in Ireland usually needs a <button type="button" class="term" data-term="deposit">deposit</button> of 10% of the price. Two government schemes can help with a new home: <button type="button" class="term" data-term="htb">Help to Buy</button> refunds tax you already paid, and the <button type="button" class="term" data-term="fhs">First Home Scheme</button> buys a share of the home with you. This page works out what applies to you.</p>
+  </div>
+
+  <div class="card">
+    <h3>Your 60-second check</h3>
+    <p>Change any figure — everything updates straight away. The example numbers are just a starting point.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="inIncome">Combined gross income a year (€)</label>
+        <input type="number" id="inIncome" min="0" step="1000" value="110000">
+        <span class="hint">Before tax, both buyers together.</span>
+      </div>
+      <div class="field">
+        <label for="inSavings">Savings you already have (€)</label>
+        <input type="number" id="inSavings" min="0" step="500" value="0">
+      </div>
+      <div class="field">
+        <label for="inPrice">Home price (€)</label>
+        <input type="number" id="inPrice" min="0" step="5000" value="450000">
+      </div>
+      <div class="field">
+        <label for="inTax">Income tax + <button type="button" class="term" data-term="dirt">DIRT</button> paid over the last 4 years (€)</label>
+        <input type="number" id="inTax" min="0" step="500" value="25000">
+        <span class="hint">Add both buyers together. USC and PRSI do not count.</span>
+      </div>
+      <div class="field">
+        <label for="inCounty">County / area</label>
+        <select id="inCounty"></select>
+        <span class="hint">The First Home Scheme ceiling depends on the area.</span>
+      </div>
+      <div class="field">
+        <label for="inMonthly">How much can you save a month? (€)</label>
+        <input type="number" id="inMonthly" min="0" step="50" value="1600">
+      </div>
+    </div>
+    <div class="field">
+      <span class="hint" id="inTypeLabel">Home type</span>
+      <div class="radio-row" role="group" aria-labelledby="inTypeLabel">
+        <label><input type="radio" name="inType" value="house" checked> House</label>
+        <label><input type="radio" name="inType" value="apartment"> Apartment</label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="hint" id="inBuildLabel">New build or second-hand?</span>
+      <div class="radio-row" role="group" aria-labelledby="inBuildLabel">
+        <label><input type="radio" name="inBuild" value="new" checked> New build</label>
+        <label><input type="radio" name="inBuild" value="second"> Second-hand</label>
+      </div>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" id="inFirstTime" checked> We are both first-time buyers</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Your budget answer</h3>
+    <div id="budgetAnswer"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsBudget">Show me the maths ▸</button>
+    <div class="maths" id="mathsBudget"></div>
+  </div>
+
+  <div class="card">
+    <h3>Your readiness score</h3>
+    <p class="score-ring" id="readinessScore">—</p>
+    <p id="readinessBand"></p>
+    <div class="progress" aria-hidden="true"><div id="readinessBar" style="width:0%"></div></div>
+    <button type="button" class="maths-toggle" data-maths="mathsReadiness">How the score is worked out ▸</button>
+    <div class="maths" id="mathsReadiness"></div>
+    <p><a href="#step-2" class="step-link" data-step="2">Take the full 7-question readiness test in step 2 →</a></p>
+  </div>
+
+  <div class="card">
+    <h3>Worked examples — follow someone like you</h3>
+    <p>Each one is a fictional example, not a real person. Tap “Use this example” to load their numbers into the planner, then change them to your own.</p>
+    <div class="example-grid" id="examples"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsExamples">Show me the maths ▸</button>
+    <div class="maths" id="mathsExamples"></div>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="2">Next: Save the deposit →</button></div>
+</section>
+
+<!-- ================= STEP 2 ================= -->
+<section class="step" id="step-2" aria-labelledby="h-step2">
+  <h2 id="h-step2">Save the deposit</h2>
+  <div class="hero">
+    <p class="hero-label">About how long until your cash deposit is ready</p>
+    <p class="hero-number" id="heroMonths">—</p>
+    <p class="hero-sub" id="heroMonthsSub"></p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p>Your cash deposit is the part of the 10% <button type="button" class="term" data-term="deposit">deposit</button> that <button type="button" class="term" data-term="htb">Help to Buy</button> does not cover. Save that amount, and you can buy. The table below compares ways to save it, on your own numbers.</p>
+  </div>
+
+  <div class="card">
+    <h3>Your monthly budget</h3>
+    <p>Work out what is left each month. The unallocated money is your buffer — or extra deposit saving.</p>
+    <div class="form-grid">
+      <div class="field"><label for="bTakeHome">Your take-home pay a month (€)</label><input type="number" id="bTakeHome" min="0" step="50" value="3800"></div>
+      <div class="field"><label for="bPartner">Partner's take-home pay a month (€)</label><input type="number" id="bPartner" min="0" step="50" value="0"></div>
+      <div class="field"><label for="bRent">Rent and bills (€)</label><input type="number" id="bRent" min="0" step="10" value="500"></div>
+      <div class="field"><label for="bFood">Food and other costs (€)</label><input type="number" id="bFood" min="0" step="10" value="150"></div>
+      <div class="field"><label for="bFamily">Family support (€)</label><input type="number" id="bFamily" min="0" step="10" value="1000"></div>
+      <div class="field"><label for="bOther">Other outgoings (€)</label><input type="number" id="bOther" min="0" step="10" value="0"></div>
+      <div class="field"><label for="bInvest">Investing (€)</label><input type="number" id="bInvest" min="0" step="10" value="350"></div>
+      <div class="field"><label for="bDeposit">Deposit saving (€)</label><input type="number" id="bDeposit" min="0" step="10" value="800"></div>
+    </div>
+    <div id="budgetResult"></div>
+    <p><button type="button" class="btn secondary small" id="useLeftoverBtn">Use what's left as my monthly saving</button></p>
+  </div>
+
+  <div class="card">
+    <h3>Ways to save, compared on your figures</h3>
+    <p>Same monthly amount, same target — different accounts. Pick the one that suits you. The Bank of Ireland mix is one option among equals, not the recommendation.</p>
+    <div class="field">
+      <label for="ownRate">Your own regular saver — interest rate (% a year)</label>
+      <input type="number" id="ownRate" min="0" max="10" step="0.05" value="2.50">
+      <span class="hint">Use the rate your own bank or credit union offers. Pick from the daily-checked rates in step 4 if you like.</span>
+    </div>
+    <div id="saveTableWrap"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsSave">Show me the maths ▸</button>
+    <div class="maths" id="mathsSave"></div>
+  </div>
+
+  <div class="card">
+    <h3>Your savings timeline</h3>
+    <p id="timelineSummary"></p>
+    <div id="timelineBars"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsTimeline">Show me the maths ▸</button>
+    <div class="maths" id="mathsTimeline"></div>
+  </div>
+
+  <div class="card">
+    <h3>Readiness test — are you mortgage-ready?</h3>
+    <p>Seven questions about the things a lender actually checks. Answer honestly: yes, partly, or not yet.</p>
+    <div id="readinessTest"></div>
+    <div id="readinessTestResult"></div>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="3">Next: Track progress →</button></div>
+</section>
+
+<!-- ================= STEP 3 ================= -->
+<section class="step" id="step-3" aria-labelledby="h-step3">
+  <h2 id="h-step3">Track progress</h2>
+  <div class="hero">
+    <p class="hero-label">Saved so far towards your cash deposit</p>
+    <p class="hero-number" id="heroSaved">—</p>
+    <p class="hero-sub" id="heroSavedSub"></p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p>Saving for a year or two is a long slog. Tick each milestone off as you reach it, and log what you save each month — the progress bar moves by itself.</p>
+  </div>
+
+  <div class="card">
+    <h3>Your milestones</h3>
+    <p>Target dates are worked out from your own saving pace. Mark each one done or skipped, and add a reminder date if you want one.</p>
+    <div id="milestones"></div>
+  </div>
+
+  <div class="card">
+    <h3>Savings log</h3>
+    <p>Log each month's saving. The total feeds the progress bar above and the <button type="button" class="term" data-term="ms">MortgageSaver</button> streak below.</p>
+    <div class="form-grid">
+      <div class="field"><label for="logDate">Date</label><input type="date" id="logDate"></div>
+      <div class="field"><label for="logAmount">Amount saved (€)</label><input type="number" id="logAmount" min="0" step="10" placeholder="e.g. 1600"></div>
+    </div>
+    <p><button type="button" class="btn small" id="addLogBtn">Add to the log</button></p>
+    <div id="savingsLog"></div>
+    <div id="msStreak"></div>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="4">Next: The mortgage →</button></div>
+</section>
+
+<!-- ================= STEP 4 ================= -->
+<section class="step" id="step-4" aria-labelledby="h-step4">
+  <h2 id="h-step4">The mortgage</h2>
+  <div class="hero">
+    <p class="hero-label">Your monthly payment is</p>
+    <p class="hero-number" id="heroPayment">—</p>
+    <p class="hero-sub" id="heroPaymentSub"></p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p>Your monthly payment depends on three things: how much you borrow, for how long, and at what rate. Drag the sliders and watch it change. The rate here is an example, not an offer from any lender.</p>
+  </div>
+
+  <div class="card">
+    <h3>Mortgage lab</h3>
+    <div class="field">
+      <label for="slPrice">Home price: <output id="slPriceOut">€450,000</output></label>
+      <input type="range" id="slPrice" min="100000" max="500000" step="5000" value="450000">
+    </div>
+    <div class="field">
+      <label for="slDeposit">Your deposit (including Help to Buy): <output id="slDepositOut">€45,000</output></label>
+      <input type="range" id="slDeposit" min="0" max="150000" step="1000" value="45000">
+    </div>
+    <div class="field">
+      <label for="slRate">Interest rate: <output id="slRateOut">3.10%</output></label>
+      <input type="range" id="slRate" min="1" max="8" step="0.05" value="3.10">
+    </div>
+    <div class="field">
+      <label for="slTerm">Term: <output id="slTermOut">30 years</output></label>
+      <input type="range" id="slTerm" min="5" max="35" step="1" value="30">
+    </div>
+    <div id="mortgageResult"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsMortgage">Show me the maths ▸</button>
+    <div class="maths" id="mathsMortgage"></div>
+  </div>
+
+  <div class="advanced">
+    <div class="card">
+      <h3>Amortisation — year by year</h3>
+      <p>How each year's payments split between interest and paying down the loan. The first five years are shown; the full schedule follows the same pattern.</p>
+      <div id="amortTable"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Today's rates and scheme rules</h3>
+    <p><strong>Checked on 9 December 2026.</strong> Rates change — check the lender's own page before you act. This snapshot is not live.</p>
+    <div id="ratesSnapshot"></div>
+    <p>To check for updates, look at the lender pages linked in step 7, or compare live mortgage rates at <a href="https://www.bonkers.ie" target="_blank" rel="noopener">Bonkers.ie</a> and the <a href="https://www.ccpc.ie" target="_blank" rel="noopener">CCPC comparison</a>.</p>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="5">Next: Government help →</button></div>
+</section>
+
+<!-- ================= STEP 5 ================= -->
+<section class="step" id="step-5" aria-labelledby="h-step5">
+  <h2 id="h-step5">Government help</h2>
+  <div class="hero">
+    <p class="hero-label">Government help could be worth</p>
+    <p class="hero-number" id="heroHelp">—</p>
+    <p class="hero-sub" id="heroHelpSub"></p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p><button type="button" class="term" data-term="htb">Help to Buy</button> is a refund of tax you already paid — money you keep. The <button type="button" class="term" data-term="fhs">First Home Scheme</button> is different: the State buys a share of your home, and you pay it back as a share of the home's value later. Both are for new homes only.</p>
+  </div>
+
+  <div class="card">
+    <h3>Three routes, side by side</h3>
+    <div id="routes"></div>
+    <button type="button" class="maths-toggle" data-maths="mathsRoutes">Show me the maths ▸</button>
+    <div class="maths" id="mathsRoutes"></div>
+  </div>
+
+  <div class="card">
+    <h3>Do you qualify?</h3>
+    <p>Six plain questions. The verdict for each scheme updates as you answer.</p>
+    <div id="wizard"></div>
+    <div id="wizardVerdicts"></div>
+  </div>
+
+  <div class="card">
+    <h3>Check your Help to Buy figure</h3>
+    <p>Help to Buy is the lowest of three numbers: the €35,000 cap, 10% of the price, and the income tax and <button type="button" class="term" data-term="dirt">DIRT</button> you both paid over the last 4 years. USC and PRSI do not count.</p>
+    <p>Find it in Revenue myAccount: open <strong>Review your tax</strong>, pick each of the last four tax years, and read the income tax paid on each <strong>Statement of Liability</strong>. For a home bought in 2027, the four years are 2023–2026 — the 2026 statement arrives in early 2027.</p>
+    <p><a class="btn secondary" href="https://www.revenue.ie/en/online-services/services/common/myaccount.aspx" target="_blank" rel="noopener">Open Revenue myAccount →</a></p>
+    <p>Do not start the formal Help to Buy application just to find out the number — it expires, and the claim stage needs your mortgage offer and signed contract before then.</p>
+    <div id="htbTable"></div>
+  </div>
+
+  <div class="advanced">
+    <div class="card">
+      <h3>First Home Scheme — service charges and buying the share back</h3>
+      <p>No service charge for the first 5 years. After that, a yearly charge applies on the equity amount.</p>
+      <div id="fhsCharges"></div>
+      <p>The equity share is repaid as the same percentage of the home's market value when you sell, buy it out or refinance. If the home's value rises, so does the amount you repay.</p>
+      <div id="fhsRedemption"></div>
+    </div>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="6">Next: Find &amp; buy →</button></div>
+</section>
+
+<!-- ================= STEP 6 ================= -->
+<section class="step" id="step-6" aria-labelledby="h-step6">
+  <h2 id="h-step6">Find &amp; buy</h2>
+  <div class="hero">
+    <p class="hero-label">Your budget buys a home up to about</p>
+    <p class="hero-number" id="heroBudget">—</p>
+    <p class="hero-sub" id="heroBudgetSub"></p>
+  </div>
+  <div class="card soft basics">
+    <h3>The basics</h3>
+    <p>Your budget is set by two ceilings: the <button type="button" class="term" data-term="deposit">deposit</button> you have, and the <button type="button" class="term" data-term="mortgage">mortgage</button> a lender will give you — up to 4 times your gross income. The lower of the two decides the price.</p>
+  </div>
+
+  <div class="card">
+    <h3>What your budget buys</h3>
+    <p>These links open live listings for your county and price. Daft and MyHome carry your price through; the Property Price Register shows what homes actually sold for.</p>
+    <div id="buyLinks"></div>
+    <p id="fhsHeadroom"></p>
+  </div>
+
+  <div class="card">
+    <h3>What to do next</h3>
+    <ol id="nextSteps"></ol>
+  </div>
+
+  <div class="card">
+    <h3>Saved scenarios</h3>
+    <p>Save this plan under a name, then compare it with others side by side.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="scenarioName">Scenario name</label>
+        <input type="text" id="scenarioName" placeholder="e.g. Dublin €450k, couple">
+      </div>
+    </div>
+    <p>
+      <button type="button" class="btn small" id="saveScenarioBtn">Save this scenario</button>
+      <button type="button" class="btn secondary small" id="copySummaryBtn">Copy a summary</button>
+    </p>
+    <div id="scenarios"></div>
+  </div>
+
+  <div class="next-step"><button type="button" class="btn step-link" data-step="7">Next: Sources →</button></div>
+</section>
+
+<!-- ================= STEP 7 ================= -->
+<section class="step" id="step-7" aria-labelledby="h-step7">
+  <h2 id="h-step7">Sources</h2>
+  <div class="hero">
+    <p class="hero-label">These figures were checked on</p>
+    <p class="hero-number">9 December 2026</p>
+    <p class="hero-sub">Rules and rates change. Always check the official page before you act.</p>
+  </div>
+
+  <div class="card">
+    <h3>Official doors</h3>
+    <ul class="link-list">
+      <li><a href="https://www.revenue.ie/en/online-services/services/common/myaccount.aspx" target="_blank" rel="noopener">Revenue myAccount</a><div class="desc">Your tax figures and the Help to Buy application.</div></li>
+      <li><a href="https://www.firsthomescheme.ie" target="_blank" rel="noopener">First Home Scheme</a><div class="desc">The official eligibility calculator and price ceilings by area.</div></li>
+      <li><a href="https://www.citizensinformation.ie" target="_blank" rel="noopener">Citizens Information</a><div class="desc">Short, plain guides on Help to Buy, the First Home Scheme and buying a home.</div></li>
+      <li><a href="https://www.ccpc.ie" target="_blank" rel="noopener">CCPC — Competition and Consumer Protection Commission</a><div class="desc">Mortgage comparison across lenders, and plain guides on buying.</div></li>
+      <li><a href="https://www.bonkers.ie" target="_blank" rel="noopener">Bonkers.ie</a><div class="desc">Live mortgage rate comparison.</div></li>
+      <li><a href="https://www.seai.ie" target="_blank" rel="noopener">SEAI — BER register</a><div class="desc">Look up a home's energy rating, which decides green mortgage rates.</div></li>
+      <li><a href="https://www.mabs.ie" target="_blank" rel="noopener">MABS — Money Advice and Budgeting Service</a><div class="desc">Free, confidential budgeting help.</div></li>
+      <li><a href="https://www.gov.ie" target="_blank" rel="noopener">gov.ie — affordable housing</a><div class="desc">Starter homes and LDA affordable homes, for buyers the main schemes don't fit.</div></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Where to look for a home</h3>
+    <ul class="link-list">
+      <li><a href="https://www.daft.ie" target="_blank" rel="noopener">Daft.ie</a><div class="desc">Homes for sale across Ireland.</div></li>
+      <li><a href="https://www.myhome.ie" target="_blank" rel="noopener">MyHome.ie</a><div class="desc">Homes for sale across Ireland.</div></li>
+      <li><a href="https://propertypriceregister.ie" target="_blank" rel="noopener">Property Price Register</a><div class="desc">What homes actually sold for.</div></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>First-time buyer pages at the banks</h3>
+    <p>Each bank's own site has a first-time buyer section with its approval in principle application. Start from the bank's homepage and search for “first-time buyer”.</p>
+    <ul class="link-list">
+      <li><a href="https://www.bankofireland.com" target="_blank" rel="noopener">Bank of Ireland</a></li>
+      <li><a href="https://www.aib.ie" target="_blank" rel="noopener">AIB</a></li>
+      <li><a href="https://www.ptsb.ie" target="_blank" rel="noopener">PTSB</a></li>
+      <li><a href="https://www.ebs.ie" target="_blank" rel="noopener">EBS</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>How the numbers are worked out</h3>
+    <ul>
+      <li><button type="button" class="term" data-term="deposit">Deposit</button>: first-time buyers need at least 10% of the price; a lender can lend at most 90% of the price and 4 times gross income.</li>
+      <li><button type="button" class="term" data-term="htb">Help to Buy</button>: the lowest of the €35,000 cap (contracts 7 Oct 2026 – 31 Dec 2029), 10% of the price, and income tax plus <button type="button" class="term" data-term="dirt">DIRT</button> paid over 4 years. New builds only, price €500,000 or less, mortgage at least 70% of the price.</li>
+      <li><button type="button" class="term" data-term="fhs">First Home Scheme</button>: up to 30% of the price, or 20% with Help to Buy, limited to the gap between the price and your deposit plus maximum mortgage. No service charge for 5 years, then 1.75% a year (years 6–15), 2.15% (16–29), 2.85% (30+).</li>
+      <li>Savings: deposits at the start of each month, interest monthly, <button type="button" class="term" data-term="dirt">DIRT</button> 33% on interest. Bank of Ireland SuperSaver 3.00% <button type="button" class="term" data-term="aer">AER</button> for the first 12 months then 2.00%; <button type="button" class="term" data-term="ms">MortgageSaver</button> 2.00% variable, with a €2,000 bonus (€1,340 after <button type="button" class="term" data-term="dirt">DIRT</button>) when a Bank of Ireland first-time buyer mortgage draws down.</li>
+      <li>Stamp duty: 1% of the price up to €1,000,000. Extra costs (legal, valuation) run roughly €7,000–€9,000 on top of the deposit on a €450,000 home.</li>
+      <li>Monthly repayment uses the standard formula at the rate you choose. The 3.10% example rate is an illustration, not an offer.</li>
+      <li><button type="button" class="term" data-term="ltv">Loan-to-value (LTV)</button>: the mortgage as a share of the price — first-time buyers can borrow up to 90%.</li>
+      <li><button type="button" class="term" data-term="lti">Loan-to-income (LTI)</button>: the mortgage as a multiple of gross income — up to 4 times for first-time buyers.</li>
+      <li><button type="button" class="term" data-term="equity">Equity</button>: the share of the home you truly own — its value minus what you still owe.</li>
+      <li><button type="button" class="term" data-term="service-charge">Service charge</button>: the yearly fee on First Home Scheme <button type="button" class="term" data-term="equity-share">equity share</button>, starting in year 6.</li>
+      <li><button type="button" class="term" data-term="stamp-duty">Stamp duty</button>: the tax paid when you buy a home.</li>
+      <li><button type="button" class="term" data-term="stress-test">Stress test</button>: the lender's check that you could still afford the mortgage if rates rose.</li>
+      <li><button type="button" class="term" data-term="amortisation">Amortisation</button>: how each monthly payment splits between interest and paying off the loan.</li>
+      <li><button type="button" class="term" data-term="ber">BER</button>: the energy rating of the home — A and B ratings can qualify for cheaper green mortgages.</li>
+      <li><button type="button" class="term" data-term="clawback">Clawback</button>: the State can ask for Help to Buy back if you break the rules, for example by not living in the home.</li>
+      <li><button type="button" class="term" data-term="aip">Approval in Principle (AIP)</button>: the lender's letter saying how much they would lend you, before you find a home.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>About this planner</h3>
+    <p>Built as a free, general tool for anyone buying a first home in Ireland. No account, no sign-in, nothing you type leaves your device — your plan is saved only in your own browser.</p>
+    <p>General information only. It is not financial, tax or legal advice, and not a lender offer. Rules and rates change; check the official pages above before you act.</p>
+  </div>
+</section>
+</main>
+
+<nav class="bottombar" aria-label="Planner steps">
+  <div class="bottombar-inner" id="bottombar">
+    <button type="button" data-step="1" aria-current="true">1<br>Start</button>
+    <button type="button" data-step="2">2<br>Save</button>
+    <button type="button" data-step="3">3<br>Track</button>
+    <button type="button" data-step="4">4<br>Mortgage</button>
+    <button type="button" data-step="5">5<br>Help</button>
+    <button type="button" data-step="6">6<br>Find</button>
+    <button type="button" data-step="7">7<br>Sources</button>
+  </div>
+</nav>
+
+<footer class="site">
+  <p>Ireland Home Deposit Planner — general information only, not financial, tax or legal advice, and not a lender offer. Figures are illustrative and were checked on 9 December 2026. Recheck rates and scheme rules on the official pages before acting.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
