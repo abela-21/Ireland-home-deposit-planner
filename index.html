@@ -336,6 +336,39 @@
   </div>
 
   <div class="card">
+    <h3>Found a home on Daft? Check it here</h3>
+    <p>Paste the Daft link, add the asking price, and the planner works out the deposit, the grants and the monthly payment for that exact home — using your figures from step 1.</p>
+    <div class="field">
+      <label for="daftUrl">Daft.ie link</label>
+      <input type="url" id="daftUrl" inputmode="url" placeholder="https://www.daft.ie/for-sale/house-.../12345678" autocomplete="off">
+      <span class="hint">The link tells us the type and the county. The price is not in the link, so you add it below — Daft does not share listing details with other sites.</span>
+    </div>
+    <p><button type="button" class="btn small" id="daftParseBtn">Read the link</button></p>
+    <div id="daftParsed"></div>
+    <div class="form-grid">
+      <div class="field"><label for="daftPrice">Asking price (€)</label><input type="number" id="daftPrice" min="0" step="1000" placeholder="e.g. 450000"></div>
+      <div class="field"><label for="daftCounty">County / area</label><select id="daftCounty"></select></div>
+    </div>
+    <div class="field">
+      <span class="hint" id="daftBuildLabel">New build or second-hand?</span>
+      <div class="radio-row" role="group" aria-labelledby="daftBuildLabel">
+        <label><input type="radio" name="daftBuild" value="new"> New build</label>
+        <label><input type="radio" name="daftBuild" value="second" checked> Second-hand</label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="hint" id="daftTypeLabel">Home type</span>
+      <div class="radio-row" role="group" aria-labelledby="daftTypeLabel">
+        <label><input type="radio" name="daftType" value="house" checked> House</label>
+        <label><input type="radio" name="daftType" value="apartment"> Apartment</label>
+      </div>
+    </div>
+    <p><button type="button" class="btn small" id="daftCheckBtn">Check this home</button></p>
+    <div id="daftResult"></div>
+    <div id="daftHomes"></div>
+  </div>
+
+  <div class="card">
     <h3>What your budget buys</h3>
     <p>These links open live listings for your county and price. Daft and MyHome carry your price through; the Property Price Register shows what homes actually sold for.</p>
     <div id="buyLinks"></div>

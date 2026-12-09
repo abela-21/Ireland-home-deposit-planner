@@ -255,6 +255,44 @@ function countyInfo(name) {
   return COUNTIES[0];
 }
 
+/* Read what a Daft.ie listing link can tell us: the ad id, the home type
+   and the county. The asking price is never in the link, so the user types it.
+   Returns { ok, url, id, type, county } — ok is false for non-Daft links. */
+function parseDaftUrl(raw) {
+  var out = { ok: false, url: null, id: null, type: null, county: null };
+  if (!raw) return out;
+  var s = String(raw).trim();
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  var m = s.match(/^https?:\/\/(www\.)?daft\.ie(\/.*)?$/i);
+  if (!m) return out;
+  var path = (m[2] || '').split(/[?#]/)[0];
+  var idm = path.match(/(\d+)\/?$/);
+  if (!idm) return out;
+  out.ok = true;
+  out.url = s;
+  out.id = idm[1];
+  var slug = path.toLowerCase();
+  if (/apartment|duplex/.test(slug)) out.type = 'apartment';
+  else if (/house|detached|semi-detached|terraced|townhouse|bungalow|cottage|maisonette/.test(slug)) out.type = 'house';
+  /* Longest county tokens first, so "cork-city" wins over "cork". */
+  var tokens = [
+    ['cork-city', 'Cork City'], ['galway-city', 'Galway City'],
+    ['cork', 'Cork County'], ['galway', 'Galway County'],
+    ['dublin', 'Dublin'], ['wicklow', 'Wicklow'], ['limerick', 'Limerick'],
+    ['waterford', 'Waterford'], ['kilkenny', 'Kilkenny'], ['meath', 'Meath'],
+    ['kildare', 'Kildare'], ['donegal', 'Donegal'], ['sligo', 'Sligo'],
+    ['mayo', 'Mayo'], ['clare', 'Clare'], ['kerry', 'Kerry'],
+    ['tipperary', 'Tipperary'], ['wexford', 'Wexford'], ['laois', 'Laois'],
+    ['offaly', 'Offaly'], ['westmeath', 'Westmeath'], ['longford', 'Longford'],
+    ['leitrim', 'Leitrim'], ['roscommon', 'Roscommon'], ['monaghan', 'Monaghan'],
+    ['cavan', 'Cavan'], ['carlow', 'Carlow']
+  ];
+  for (var i = 0; i < tokens.length; i++) {
+    if (slug.indexOf(tokens[i][0]) !== -1) { out.county = tokens[i][1]; break; }
+  }
+  return out;
+}
+
 var EXAMPLES = [
   {
     id: 'sinead', name: 'Sinéad, 29 — Cork', tag: 'Single buyer',
@@ -335,6 +373,7 @@ function defaultState() {
     milestones: {},
     savingsLog: [],
     scenarios: [],
+    checkedHomes: [],
     detail: false,
     startedOn: new Date().toISOString().slice(0, 10)
   };
@@ -699,6 +738,53 @@ function renderStep5(plan) {
 }
 
 
+/* ================= Daft link check ================= */
+var daftLast = null;
+/* The guided route for one home: deposit, grants, mortgage, payment and time
+   to save — worked out on the visitor's own figures from step 1. */
+function daftResultHtml(home) {
+  var p = state.plan;
+  var plan = depositPlan({ price: home.price, monthlySaving: p.monthlySaving, combinedGrossIncome: p.income, taxPaidFourYears: p.taxPaid, firstTimeBuyer: p.firstTime, isNewBuild: home.build === 'new', county: home.county });
+  var mortgage = plan.price - plan.deposit;
+  var months = chosenMonthsToTarget(plan.cashDepositNeeded);
+  var fhs = plan.firstHomeScheme;
+  var htb = plan.helpToBuy;
+  var route = home.build === 'new' ? (fhs.funding > 0 ? plan.routes[0] : plan.routes[1]) : plan.routes[2];
+  var cls = route.incomeCoversIt ? 'pass' : 'fail';
+  var verdict = route.incomeCoversIt
+    ? 'Your income covers this home — the mortgage on the ' + esc(route.name) + ' route is within 4 times your gross income.'
+    : 'Your income does not reach the mortgage this home needs. You would need ' + fmtEur(route.combinedGrossIncomeNeeded) + ' combined gross income for a ' + fmtEur(route.mortgage) + ' mortgage.';
+  var html = '<div class="verdict ' + cls + '"><h3>This home: ' + fmtEur(home.price) + ' in ' + esc(home.county) + '</h3>'
+    + '<div class="kv"><span>Deposit needed (10%)</span><span>' + fmtEur(plan.deposit) + '</span></div>'
+    + '<div class="kv"><span>Help to Buy</span><span>' + (htb.amount > 0 ? fmtEur(htb.amount) : 'Not available') + '</span></div>'
+    + (htb.amount === 0 && htb.reasons.length ? '<p>' + esc(htb.reasons.join(' ')) + '</p>' : '')
+    + '<div class="kv"><span>First Home Scheme equity</span><span>' + (fhs.funding > 0 ? fmtEur(fhs.funding) : 'Not available') + '</span></div>'
+    + (home.build === 'new' && fhs.funding === 0 && fhs.reasons.length ? '<p>' + esc(fhs.reasons[0]) + '</p>' : '')
+    + '<div class="kv"><span>Cash deposit to save</span><span class="big">' + fmtEur(plan.cashDepositNeeded) + '</span></div>'
+    + '<div class="kv"><span>Mortgage</span><span>' + fmtEur(route.mortgage) + '</span></div>'
+    + '<div class="kv"><span>Monthly payment at 3.10% over 30 years</span><span>' + fmtEur(route.monthlyRepayment) + '</span></div>'
+    + '<div class="kv"><span>Stamp duty (1%)</span><span>' + fmtEur(plan.stampDuty) + '</span></div>'
+    + '<div class="kv"><span>Extra costs (legal, valuation)</span><span>about €7,000–€9,000</span></div>'
+    + '<div class="kv"><span>Months to save the cash deposit at ' + fmtEur(p.monthlySaving) + ' a month</span><span>' + (months == null ? 'over 10 years' : months + ' months') + '</span></div>'
+    + '<p>' + verdict + '</p>'
+    + (home.url ? '<p><a href="' + esc(home.url) + '" target="_blank" rel="noopener">Open the Daft listing →</a></p>' : '')
+    + '<p><button type="button" class="btn secondary small" data-loadhome="' + esc(home.key) + '">Use these figures in the planner</button></p></div>';
+  return html;
+}
+function renderDaftHomes() {
+  if (!state.checkedHomes || state.checkedHomes.length === 0) { el('daftHomes').innerHTML = ''; return; }
+  var rows = state.checkedHomes.map(function (h) {
+    var plan = depositPlan({ price: h.price, monthlySaving: state.plan.monthlySaving, combinedGrossIncome: state.plan.income, taxPaidFourYears: state.plan.taxPaid, firstTimeBuyer: state.plan.firstTime, isNewBuild: h.build === 'new', county: h.county });
+    var mortgage = plan.price - plan.deposit;
+    var label = fmtEur(h.price) + ' in ' + esc(h.county);
+    return '<tr><td data-label="Home"><strong>' + (h.url ? '<a href="' + esc(h.url) + '" target="_blank" rel="noopener">' + label + '</a>' : label) + '</strong><br><span style="color:var(--muted);font-size:0.9rem">' + (h.build === 'new' ? 'new build' : 'second-hand') + ' · ' + esc(h.type) + '</span></td>'
+      + '<td class="num" data-label="Cash deposit">' + fmtEur(plan.cashDepositNeeded) + '</td>'
+      + '<td class="num" data-label="Monthly payment">' + fmtEur(monthlyRepayment(mortgage, 0.031, 30)) + '</td>'
+      + '<td class="actions"><button type="button" class="btn small secondary" data-loadhome="' + esc(h.key) + '">Load</button> <button type="button" class="btn small secondary" data-delhome="' + esc(h.key) + '">Remove</button></td></tr>';
+  }).join('');
+  el('daftHomes').innerHTML = '<h3>Homes you have checked</h3><table class="stacked"><thead><tr><th>Home</th><th class="num">Cash deposit</th><th class="num">Monthly payment</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
 function renderStep6(plan) {
   var p = state.plan;
   var depositAvailable = (p.savings || 0) + plan.helpToBuy.amount;
@@ -749,6 +835,9 @@ function renderStep6(plan) {
           + '<td class="actions"><button type="button" class="btn small secondary" data-loadscenario="' + s.id + '">Load</button> <button type="button" class="btn small secondary" data-delscenario="' + s.id + '">Delete</button></td></tr>';
       }).join('') + '</tbody></table>';
   el('scenarios').innerHTML = scHtml;
+  /* Daft homes checked: list stays live as the step-1 figures change */
+  renderDaftHomes();
+  if (daftLast) el('daftResult').innerHTML = daftResultHtml(daftLast);
 }
 
 function renderAll() {
@@ -774,12 +863,28 @@ function showStep(n) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* Copy the saved plan back into the step-1 form fields. */
+function syncPlanForm() {
+  el('inIncome').value = state.plan.income;
+  el('inSavings').value = state.plan.savings;
+  el('inPrice').value = state.plan.price;
+  el('inTax').value = state.plan.taxPaid;
+  el('inMonthly').value = state.plan.monthlySaving;
+  el('inCounty').value = state.plan.county;
+  document.querySelectorAll('input[name="inType"]').forEach(function (r) { r.checked = r.value === state.plan.type; });
+  document.querySelectorAll('input[name="inBuild"]').forEach(function (r) { r.checked = r.value === state.plan.build; });
+  el('inFirstTime').checked = state.plan.firstTime;
+}
+
 /* ================= init (browser only) ================= */
 if (typeof document !== 'undefined') {
   loadState();
   /* county select */
   el('inCounty').innerHTML = COUNTIES.map(function (c) {
     return '<option value="' + esc(c.name) + '"' + (c.name === state.plan.county ? ' selected' : '') + '>' + esc(c.name) + (c.ceiling != null ? ' — FHS ceiling ' + fmtEur(c.ceiling) : '') + '</option>';
+  }).join('');
+  el('daftCounty').innerHTML = COUNTIES.map(function (c) {
+    return '<option value="' + esc(c.name) + '"' + (c.name === state.plan.county ? ' selected' : '') + '>' + esc(c.name) + '</option>';
   }).join('');
   /* fill forms from state */
   (function fillForm() {
@@ -959,6 +1064,27 @@ if (typeof document !== 'undefined') {
       saveState(); renderStep6(currentPlan());
       return;
     }
+    var loadHome = t.closest ? t.closest('[data-loadhome]') : null;
+    if (loadHome) {
+      var home = state.checkedHomes.filter(function (x) { return x.key === loadHome.getAttribute('data-loadhome'); })[0] || daftLast;
+      if (home) {
+        state.plan.price = home.price;
+        state.plan.county = home.county;
+        state.plan.type = home.type;
+        state.plan.build = home.build;
+        syncPlanForm();
+        saveState(); renderAll(); showStep(1);
+      }
+      return;
+    }
+    var delHome = t.closest ? t.closest('[data-delhome]') : null;
+    if (delHome) {
+      var key = delHome.getAttribute('data-delhome');
+      state.checkedHomes = state.checkedHomes.filter(function (x) { return x.key !== key; });
+      if (daftLast && daftLast.key === key) { daftLast = null; el('daftResult').innerHTML = ''; }
+      saveState(); renderDaftHomes();
+      return;
+    }
     var labReset = t.closest ? t.closest('#labResetBtn') : null;
     if (labReset) {
       var plan = currentPlan();
@@ -1017,6 +1143,50 @@ if (typeof document !== 'undefined') {
     function done() { el('copySummaryBtn').textContent = 'Copied ✓'; setTimeout(function () { el('copySummaryBtn').textContent = 'Copy a summary'; }, 2000); }
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); }
     else { done(); }
+  });
+
+  /* Daft link check */
+  el('daftParseBtn').addEventListener('click', function () {
+    var parsed = parseDaftUrl(el('daftUrl').value);
+    if (!parsed.ok) {
+      el('daftParsed').innerHTML = '<p>That does not look like a Daft listing link. Copy the link from the address bar on the listing page — it ends in a number, like daft.ie/for-sale/house-.../12345678.</p>';
+      return;
+    }
+    if (parsed.type) {
+      document.querySelectorAll('input[name="daftType"]').forEach(function (r) { r.checked = r.value === parsed.type; });
+    }
+    if (parsed.county) el('daftCounty').value = parsed.county;
+    el('daftParsed').innerHTML = '<p>Link read: ' + (parsed.type ? esc(parsed.type) : 'home') + (parsed.county ? ' in ' + esc(parsed.county) : '') + (parsed.id ? ' (Daft ad ' + esc(parsed.id) + ')' : '') + '. Add the asking price below — it is not in the link.</p>';
+  });
+  el('daftCheckBtn').addEventListener('click', function () {
+    var price = parseFloat(el('daftPrice').value);
+    if (isNaN(price) || price <= 0) {
+      el('daftResult').innerHTML = '<p>Add the asking price first — it is the one thing the link cannot tell us.</p>';
+      return;
+    }
+    var parsed = parseDaftUrl(el('daftUrl').value);
+    var build = 'second';
+    document.querySelectorAll('input[name="daftBuild"]').forEach(function (r) { if (r.checked) build = r.value; });
+    var type = 'house';
+    document.querySelectorAll('input[name="daftType"]').forEach(function (r) { if (r.checked) type = r.value; });
+    var home = {
+      key: parsed.ok && parsed.id ? 'daft-' + parsed.id : 'daft-' + Date.now(),
+      url: parsed.ok ? parsed.url : '',
+      price: Math.round(price),
+      county: el('daftCounty').value || 'Dublin',
+      type: type,
+      build: build
+    };
+    daftLast = home;
+    var found = false;
+    state.checkedHomes = state.checkedHomes.map(function (h) {
+      if (h.key === home.key) { found = true; return home; }
+      return h;
+    });
+    if (!found) state.checkedHomes.push(home);
+    saveState();
+    el('daftResult').innerHTML = daftResultHtml(home);
+    renderDaftHomes();
   });
 
   /* step nav */

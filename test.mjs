@@ -65,6 +65,23 @@ check('repayment €405,000 @3.10% 30y = €1,729', Math.round(run(`monthlyRepay
 check('repayment €315,000 @3.10% 30y = €1,345', Math.round(run(`monthlyRepayment(315000, 0.031, 30)`)) === 1345);
 check('repayment €405,000 @3.10% 35y = €1,581', Math.round(run(`monthlyRepayment(405000, 0.031, 35)`)) === 1581);
 
+// --- Daft link parsing ---
+const d1 = run(`parseDaftUrl('https://www.daft.ie/for-sale/detached-house-rathmines-dublin-6/12345678')`);
+check('daft: Dublin house parsed', d1.ok && d1.id === '12345678' && d1.type === 'house' && d1.county === 'Dublin', d1);
+const d2 = run(`parseDaftUrl('https://www.daft.ie/for-sale/apartment-blackrock-cork-city/87654321?searchSource=buy')`);
+check('daft: Cork City apartment parsed', d2.ok && d2.id === '87654321' && d2.type === 'apartment' && d2.county === 'Cork City', d2);
+const d3 = run(`parseDaftUrl('https://www.daft.ie/for-sale/house-ballincollig-cork/55544433')`);
+check('daft: Cork County house parsed', d3.ok && d3.type === 'house' && d3.county === 'Cork County', d3);
+const d4 = run(`parseDaftUrl('www.daft.ie/for-sale/semi-detached-house-salthill-galway-city/99988877')`);
+check('daft: no scheme still parses, Galway City', d4.ok && d4.county === 'Galway City', d4);
+check('daft: MyHome link rejected', run(`parseDaftUrl('https://www.myhome.ie/residential/dublin/house-for-sale?maxprice=500000')`).ok === false);
+check('daft: link without ad id rejected', run(`parseDaftUrl('https://www.daft.ie/for-sale/dublin')`).ok === false);
+check('daft: empty rejected', run(`parseDaftUrl('')`).ok === false);
+const dHome = run(`depositPlan({ price: 450000, monthlySaving: 1600, combinedGrossIncome: 110000, taxPaidFourYears: 25000, firstTimeBuyer: true, isNewBuild: true, county: 'Dublin' })`);
+check('daft home: new build cash deposit €20,000', dHome.cashDepositNeeded === 20000, dHome);
+const dHome2 = run(`depositPlan({ price: 450000, monthlySaving: 1600, combinedGrossIncome: 110000, taxPaidFourYears: 25000, firstTimeBuyer: true, isNewBuild: false, county: 'Dublin' })`);
+check('daft home: second-hand cash deposit €45,000', dHome2.cashDepositNeeded === 45000, dHome2);
+
 // --- budget ---
 const b = run(`monthlyBudget({ takeHomePay: 3800, rentAndBills: 500, foodAndOther: 150, familySupport: 1000, investment: 350, depositSaving: 800 })`);
 check('budget: leftover €1,000', b.leftover === 1000, b);

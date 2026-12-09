@@ -8,7 +8,10 @@ own browser (localStorage).
 ## Files
 
 - `index.html` — the whole planner: a 7-step journey (Start, Save, Track,
-  Mortgage, Government help, Find & buy, Sources)
+  Mortgage, Government help, Find & buy, Sources). Step 6 has a "Found a
+  home on Daft?" check: paste a Daft.ie listing link, add the asking price,
+  and the planner works out the deposit, grants, mortgage and monthly payment
+  for that exact home, and keeps a list of homes checked.
 - `styles.css` — clean, calm, mobile-first styling (system fonts only)
 - `app.js` — all logic, no build step, no dependencies
 - `vercel.json` — static site config for Vercel
